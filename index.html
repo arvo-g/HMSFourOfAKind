@@ -57,6 +57,8 @@ th:nth-child(2),td:nth-child(2){width:38%;text-align:left}
 /* Background blends all five palette colours; the game sits on a panel so text stays readable */
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,#6d9891 0%,#afac9b 25%,#e0c1a5 50%,#f69f83 75%,#76575d 100%)}
 main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-radius:16px;padding-block:22px 28px;padding-left:12px;padding-right:12px}
+.points{list-style:disc;padding-left:1.3em;margin:0 0 16px;text-align:left}
+.points li{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -68,8 +70,14 @@ main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-rad
     <button id="m-challenge" aria-pressed="false">Challenge</button>
   </div>
   <div id="startform" hidden>
-    <p>The clock starts when you press Start.<br>Speed: 600 points, minus 2 for every second.<br>Accuracy: 100 points for each mistake you have left.<br>You only score if you solve all four groups.</p>
-    <label for="player">Your name or nickname</label>
+    <h2>Instructions</h2>
+    <ul class="points">
+      <li>The clock starts when you press Start.</li>
+      <li>Speed: 600 points, minus 2 for every second.</li>
+      <li>Accuracy: 100 points for each mistake you have left.</li>
+      <li>You only score if you solve all four groups.</li>
+    </ul>
+    <label for="player">Your name</label>
     <input id="player" maxlength="16" autocomplete="off">
     <p id="nameerr" role="alert"></p>
     <button class="primary" type="button" id="go">Start</button>
