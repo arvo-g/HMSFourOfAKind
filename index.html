@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Four of a Kind</title>
+<title>HMS: Four of a Kind</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;600;700&display=swap">
 <style>
 [hidden]{display:none!important}
@@ -12,14 +12,14 @@ body{margin:0;min-height:100vh}
 /* Layout: one centred column holding the 4x4 board and controls */
 :root{
   /* Palette: Juniper #6d9891, Napa #afac9b, Cameo #e0c1a5, Geraldine #f69f83, Russett #76575d */
-  --bg:#e0c1a5; --fg:#33232a; --muted:#59424a; --tile:#fcf4ed; --line:#76575d; --pick:#76575d; --pickfg:#ffffff;
-  --g0:#f69f83; --g1:#afac9b; --g2:#6d9891; --g3:#76575d; --f0:#231719; --f1:#231719; --f2:#14201e; --f3:#ffffff;
+  --bg:#e0c1a5; --panel:#f8ece1f2; --fg:#33232a; --muted:#59424a; --tile:#fcf4ed; --line:#76575d; --pick:#76575d; --pickfg:#ffffff;
+  --g0:#f4a58a; --g1:#8fd0c2; --g2:#a9b8f0; --g3:#dfa6d3; --f0:#14262b; --f1:#14262b; --f2:#14262b; --f3:#14262b;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#76575d; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; --g3:#e0c1a5; --f3:#231719; color-scheme:dark}}
+  --bg:#76575d; --panel:#2e2125f2; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#76575d; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; --g3:#e0c1a5; --f3:#231719; color-scheme:dark}
+  --bg:#76575d; --panel:#2e2125f2; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
 *{box-sizing:border-box}
 main{max-width:600px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -42,12 +42,40 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tile.shake{animation:none}}
 #msg{min-height:1.5em;text-align:center;font-weight:600;margin:12px 0 4px}
 #lives{text-align:center;color:var(--muted);margin-bottom:14px}
+.modes{margin-bottom:16px}
+#startform{text-align:center;margin-bottom:8px}
+#startform label{display:block;font-weight:600}
+input{width:100%;max-width:260px;font:400 16px var(--body);color:var(--fg);background:var(--tile);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0 12px}
+input:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#timer{text-align:center;font:800 1.5rem var(--display);font-variant-numeric:tabular-nums;margin:0 0 10px}
+#leader{margin-top:32px;text-align:center}
+h2{font-family:var(--display);font-size:1.3rem;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:12px;table-layout:fixed}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
+th:first-child,td:first-child{width:2.2em;text-align:left}
+th:nth-child(2),td:nth-child(2){width:38%;text-align:left}
+/* Background blends all five palette colours; the game sits on a panel so text stays readable */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,#6d9891 0%,#afac9b 25%,#e0c1a5 50%,#f69f83 75%,#76575d 100%)}
+main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-radius:16px;padding-block:22px 28px;padding-left:12px;padding-right:12px}
 </style>
 </head>
 <body>
 <main>
-  <h1>Four of a Kind</h1>
+  <h1>HMS: Four of a Kind</h1>
   <p class="sub">Sort 16 words into 4 groups of 4. You can make 4 mistakes.</p>
+  <div class="row modes" role="group" aria-label="Game mode">
+    <button id="m-normal" aria-pressed="true">Normal</button>
+    <button id="m-challenge" aria-pressed="false">Challenge</button>
+  </div>
+  <div id="startform" hidden>
+    <p>The clock starts when you press Start.<br>Speed: 600 points, minus 2 for every second.<br>Accuracy: 100 points for each mistake you have left.<br>You only score if you solve all four groups.</p>
+    <label for="player">Your name or nickname</label>
+    <input id="player" maxlength="16" autocomplete="off">
+    <p id="nameerr" role="alert"></p>
+    <button class="primary" type="button" id="go">Start</button>
+  </div>
+  <p id="timer" hidden></p>
+  <div id="board">
   <div class="solved" id="solved"></div>
   <div class="grid" id="grid"></div>
   <p id="msg" role="status"></p>
@@ -58,6 +86,14 @@ button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
     <button id="submit" class="primary">Submit</button>
     <button id="again" class="primary" hidden>Next puzzle</button>
   </div>
+  </div>
+  <section id="leader" hidden>
+    <h2>Leaderboard</h2>
+    <p id="empty">No scores yet. Solve a challenge to get on the board.</p>
+    <table id="table"><thead><tr><th>#</th><th>Name</th><th>Points</th><th>Time</th><th>Errors</th></tr></thead><tbody id="rows"></tbody></table>
+    <p>Saved on this device only.</p>
+    <button id="wipe">Clear leaderboard</button>
+  </section>
 </main>
 
 <script>
@@ -75,7 +111,11 @@ const BANK = [
   ["Anaerobic Sports",["100m","Long Jump","Shotput","Diving"]],
   ["Yearly Training Program (Periodisation)",["Phases of Competition","Sub-phases","Peaking","Tapering","Sport-Specific Attributes"]],
   ["Anxiety & Arousal",["Trait","State","Optimal Arousal","Inverted U-Hypothesis"]],
-  ["Psychological Strategies",["Concentration","Attention Skills","Mental Rehearsal","Visualisation","Imagery","Relaxation Techniques","Goal Setting"]]
+  ["Psychological Strategies",["Concentration","Attention Skills","Mental Rehearsal","Visualisation","Imagery","Relaxation Techniques","Goal Setting"]],
+  ["Static Stretches",["Seated Hamstring","Standing Quadricep","Cross Chest","Butterfly"]],
+  ["Dynamic Stretches",["Open/Close Gates","High Knees","Jumping Jacks","Arm Swings"]],
+  ["Environmental Considerations",["Weather","Playing Surface","Altitude","Climate"]],
+  ["Group Strengths & Weaknesses",["Skill Level","Physical Attributes","Tactical Awareness","Experience"]]
 ];
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -97,6 +137,7 @@ function mix(){
   const blocked = new Set();
   if (has("Strength Training")) blocked.add("Resistance");
   if (has("Aspects of a Training Session")) blocked.add("Warm Up & Cool Down");
+  if (has("Group Strengths & Weaknesses")) blocked.add("Sport-Specific Attributes");
   return topics.map(([title, words]) => [title, shuffle(words.filter(w => !blocked.has(w))).slice(0, 4)]);
 }
 
@@ -114,7 +155,7 @@ function fit(){
     while (size > 7 && (b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight)) b.style.fontSize = (size -= .5) + "px";
   }
 }
-window.addEventListener("resize", fit);
+window.addEventListener("resize", () => { if (state) fit(); });
 document.fonts?.ready.then(fit);
 
 function render(){
@@ -143,6 +184,8 @@ function render(){
   $("clear").disabled = !state.picked.size;
   for (const id of ["shuffle", "clear", "submit"]) $(id).hidden = state.over;
   $("again").hidden = !state.over;
+  $("again").textContent = state.challenge ? "Play again" : "Next puzzle";
+  if (state.challenge && state.over && !state.scored) finish();
 }
 
 $("submit").onclick = () => {
@@ -180,7 +223,83 @@ $("submit").onclick = () => {
 };
 $("shuffle").onclick = () => { shuffle(state.words); render(); };
 $("clear").onclick = () => { state.picked.clear(); $("msg").textContent = ""; render(); };
-$("again").onclick = () => start();
+$("again").onclick = () => state.challenge ? showStart() : start();
+
+// Normal and Challenge modes
+const SCORES = "hms-four-of-a-kind-scores";
+let mode = "normal", normalState, scores = [], player = "", wipeArmed = false;
+try { const s = JSON.parse(localStorage.getItem(SCORES)); if (Array.isArray(s)) scores = s; } catch (e) {}
+const clock = secs => Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+const elapsed = () => Math.floor((Date.now() - state.t0) / 1000);
+function saveScores(){ try { localStorage.setItem(SCORES, JSON.stringify(scores)); } catch (e) {} }
+
+function showScores(){
+  $("rows").replaceChildren(...scores.map((s, i) => {
+    const tr = el("tr");
+    [i + 1, s.name, s.points, clock(s.secs), s.mistakes].forEach(v => tr.append(el("td", "", String(v))));
+    return tr;
+  }));
+  $("table").hidden = $("wipe").hidden = !scores.length;
+  $("empty").hidden = !!scores.length;
+  wipeArmed = false; $("wipe").textContent = "Clear leaderboard";
+}
+
+function finish(){
+  state.scored = true;
+  const secs = elapsed();
+  $("timer").textContent = clock(secs);
+  if (!state.lives){ $("msg").textContent += " No points this time."; return; }
+  const speed = Math.max(0, 600 - 2 * secs), accuracy = 100 * state.lives, points = speed + accuracy;
+  scores.push({name: player, points, secs, mistakes: 4 - state.lives});
+  scores.sort((a, b) => b.points - a.points || a.secs - b.secs);
+  scores = scores.slice(0, 10);
+  saveScores(); showScores();
+  $("msg").textContent = `Solved! ${points} points (speed ${speed} + accuracy ${accuracy}).`;
+}
+
+function showStart(){
+  state = null;
+  $("startform").hidden = false;
+  $("board").hidden = $("timer").hidden = true;
+}
+
+function setMode(next){
+  if (next === mode) return;
+  if (mode === "normal") normalState = {state, msg: $("msg").textContent};
+  mode = next;
+  $("m-normal").setAttribute("aria-pressed", mode === "normal");
+  $("m-challenge").setAttribute("aria-pressed", mode === "challenge");
+  $("leader").hidden = mode !== "challenge";
+  if (mode === "challenge"){ showScores(); showStart(); return; }
+  state = normalState.state;
+  $("startform").hidden = $("timer").hidden = true;
+  $("board").hidden = false;
+  $("msg").textContent = normalState.msg;
+  render();
+}
+
+$("m-normal").onclick = () => setMode("normal");
+$("m-challenge").onclick = () => setMode("challenge");
+function begin(){
+  player = $("player").value.trim();
+  $("nameerr").textContent = player ? "" : "Type a name to start.";
+  if (!player) return;
+  $("startform").hidden = true;
+  $("board").hidden = $("timer").hidden = false;
+  start();
+  state.challenge = true;
+  state.t0 = Date.now();
+  $("timer").textContent = clock(0);
+  render();
+}
+// A plain click works even where a viewer blocks form submission.
+$("go").onclick = begin;
+$("player").onkeydown = e => { if (e.key === "Enter") begin(); };
+$("wipe").onclick = () => {
+  if (!wipeArmed){ wipeArmed = true; $("wipe").textContent = "Tap again to delete all scores"; return; }
+  scores = []; saveScores(); showScores();
+};
+setInterval(() => { if (state?.challenge && !state.over) $("timer").textContent = clock(elapsed()); }, 250);
 
 start();
 </script>
