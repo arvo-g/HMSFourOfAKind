@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Four of a Kind</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;600;700&display=swap">
+<style>
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh}
+:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+/* Layout: one centred column holding the 4x4 board and controls */
+:root{
+  --bg:#eef3f1; --fg:#14262b; --muted:#56696e; --tile:#ffffff; --line:#c5d3d0; --pick:#14262b; --pickfg:#ffffff;
+  --g0:#f4a58a; --g1:#8fd0c2; --g2:#a9b8f0; --g3:#dfa6d3; --gfg:#14262b;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101b1e; --fg:#e8f1ef; --muted:#9bb0b3; --tile:#1b2b2f; --line:#34494e; --pick:#e8f1ef; --pickfg:#101b1e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101b1e; --fg:#e8f1ef; --muted:#9bb0b3; --tile:#1b2b2f; --line:#34494e; --pick:#e8f1ef; --pickfg:#101b1e; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+*{box-sizing:border-box}
+main{max-width:600px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--display);font-weight:800;font-size:2.2rem;line-height:1.1;margin:0}
+.sub{color:var(--muted);margin:6px 0 20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+button{font:600 14px var(--body);color:var(--fg);background:transparent;border:1.5px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
+button[aria-pressed="true"],button.primary{background:var(--pick);color:var(--pickfg);border-color:var(--pick)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+.solved,.grid{display:grid;gap:8px}
+.solved{margin-bottom:8px}
+.solved:empty{display:none}
+.band{border-radius:8px;padding:12px;text-align:center;color:var(--gfg);overflow-wrap:anywhere}
+.band strong{display:block;font-family:var(--display);font-size:1.1rem}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tile{height:88px;padding:3px 2px;overflow:hidden;background:var(--tile);font-weight:700;text-transform:uppercase;line-height:1.2;min-width:0}
+.tile.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.tile.shake{animation:none}}
+#msg{min-height:1.5em;text-align:center;font-weight:600;margin:12px 0 4px}
+#lives{text-align:center;color:var(--muted);margin-bottom:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Four of a Kind</h1>
+  <p class="sub">Sort 16 words into 4 groups of 4. You can make 4 mistakes.</p>
+  <div class="solved" id="solved"></div>
+  <div class="grid" id="grid"></div>
+  <p id="msg" role="status"></p>
+  <div id="lives"></div>
+  <div class="row">
+    <button id="shuffle">Shuffle</button>
+    <button id="clear">Deselect all</button>
+    <button id="submit" class="primary">Submit</button>
+    <button id="again" class="primary" hidden>Next puzzle</button>
+  </div>
+</main>
+
+<script>
+// Word bank: add topics or words here. A topic needs at least four words; four topics are needed.
+const BANK = [
+  ["Anaerobic Training",["Anaerobic Interval","HIIT","SIT","Plyometric","Resistance"]],
+  ["Strength Training",["Free","Fixed","Body Weight","Elastics"]],
+  ["Skill & Tactical Development",["Drills","Skills","Modified Games","Games for Specific Outcomes"]],
+  ["Aerobic Training",["Continuous","Fartlek","Aerobic Interval","Circuit"]],
+  ["Flexibility Training",["Static","Dynamic","Ballistic","PNF"]],
+  ["Principles of Training",["Progressive Overload","Reversibility","Specificity","Variety","Warm Up & Cool Down","Training Thresholds"]],
+  ["Physiological Adaptations",["Heart Rate","Stroke Volume","Cardiac Output","Oxygen Uptake","Lung Capacity","Haemoglobin Level","Muscle Hypertrophy","Fast Twitch Muscle Fibres","Slow Twitch Muscle Fibres"]],
+  ["Aspects of a Training Session",["Health & Safety","Aim of the Session","Skill Instruction and Practice","Conditioning","Strategies","Tactics","Athlete Reflection","Coach Evaluation"]],
+  ["Aerobic Sports",["Marathon","Soccer","Cycling","AFL"]],
+  ["Anaerobic Sports",["100m","Long Jump","Shotput","Diving"]],
+  ["Yearly Training Program (Periodisation)",["Phases of Competition","Sub-phases","Peaking","Tapering","Sport-Specific Attributes"]],
+  ["Anxiety & Arousal",["Trait","State","Optimal Arousal","Inverted U-Hypothesis"]],
+  ["Psychological Strategies",["Concentration","Attention Skills","Mental Rehearsal","Visualisation","Imagery","Relaxation Techniques","Goal Setting"]]
+];
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+let state, lastKey = "";
+
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Four random topics, four random words from each. Overlapping words are kept apart.
+function mix(){
+  let topics, key, has;
+  do {
+    topics = shuffle([...BANK]).slice(0, 4);
+    key = topics.map(([t]) => t).sort().join("|");
+    has = name => topics.some(([t]) => t === name);
+  } while (BANK.length > 4 && (key === lastKey ||
+    (has("Skill & Tactical Development") && has("Aspects of a Training Session"))));
+  lastKey = key;
+  const blocked = new Set();
+  if (has("Strength Training")) blocked.add("Resistance");
+  if (has("Aspects of a Training Session")) blocked.add("Warm Up & Cool Down");
+  return topics.map(([title, words]) => [title, shuffle(words.filter(w => !blocked.has(w))).slice(0, 4)]);
+}
+
+function start(groups = mix()){
+  state = {groups, words: shuffle(groups.flatMap(([, w], g) => w.map(word => ({word, g})))),
+    picked: new Set(), solved: [], lives: 4, tried: new Set(), over: false};
+  $("msg").textContent = "";
+  render();
+}
+
+function fit(){
+  for (const b of $("grid").children){
+    let size = 14;
+    b.style.fontSize = size + "px";
+    while (size > 7 && (b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight)) b.style.fontSize = (size -= .5) + "px";
+  }
+}
+window.addEventListener("resize", fit);
+document.fonts?.ready.then(fit);
+
+function render(){
+  $("solved").replaceChildren(...state.solved.map(g => {
+    const d = el("div", "band"); d.style.background = `var(--g${g})`;
+    d.append(el("strong", "", state.groups[g][0]), el("span", "", state.groups[g][1].join(", ")));
+    return d;
+  }));
+  $("grid").replaceChildren(...state.words.filter(w => !state.solved.includes(w.g)).map(w => {
+    const b = el("button", "tile", w.word);
+    b.setAttribute("aria-pressed", state.picked.has(w));
+    b.disabled = state.over;
+    b.onclick = () => {
+      if (state.picked.has(w)) state.picked.delete(w);
+      else if (state.picked.size < 4) state.picked.add(w);
+      else return;
+      $("msg").textContent = "";
+      render();
+      [...$("grid").children].find(n => n.textContent === w.word)?.focus();
+    };
+    return b;
+  }));
+  fit();
+  $("lives").textContent = "Mistakes left: " + "● ".repeat(state.lives) + "○ ".repeat(4 - state.lives);
+  $("submit").disabled = state.picked.size !== 4;
+  $("clear").disabled = !state.picked.size;
+  for (const id of ["shuffle", "clear", "submit"]) $(id).hidden = state.over;
+  $("again").hidden = !state.over;
+}
+
+$("submit").onclick = () => {
+  const picks = [...state.picked];
+  if (picks.length !== 4) return;
+  const key = picks.map(p => p.word).sort().join("|");
+  if (state.tried.has(key)){ $("msg").textContent = "You already tried that group."; return; }
+  state.tried.add(key);
+  const counts = [0,0,0,0];
+  picks.forEach(p => counts[p.g]++);
+  const best = Math.max(...counts);
+  if (best === 4){
+    state.solved.push(picks[0].g);
+    state.picked.clear();
+    state.over = state.solved.length === 4;
+    $("msg").textContent = state.over ? "You solved it!" : "Correct!";
+    render();
+    return;
+  }
+  state.lives--;
+  const pairs = counts.filter(c => c === 2).length;
+  const hint = best === 3 ? "3 of your 4 are connected. One away."
+    : pairs === 2 ? "You have two separate pairs: 2 and 2."
+    : best === 2 ? "2 of your 4 are connected."
+    : "None of your 4 are connected.";
+  $("msg").textContent = hint;
+  if (!state.lives){
+    state.over = true;
+    state.picked.clear();
+    [0,1,2,3].filter(g => !state.solved.includes(g)).forEach(g => state.solved.push(g));
+    $("msg").textContent = hint.replace(" One away.", "") + " Out of guesses, so here are the answers.";
+  }
+  render();
+  $("grid").querySelectorAll('[aria-pressed="true"]').forEach(n => n.classList.add("shake"));
+};
+$("shuffle").onclick = () => { shuffle(state.words); render(); };
+$("clear").onclick = () => { state.picked.clear(); $("msg").textContent = ""; render(); };
+$("again").onclick = () => start();
+
+start();
+</script>
+</body>
+</html>
