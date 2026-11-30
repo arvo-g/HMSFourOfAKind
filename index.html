@@ -11,14 +11,15 @@ body{margin:0;min-height:100vh}
 :root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
 /* Layout: one centred column holding the 4x4 board and controls */
 :root{
-  --bg:#eef3f1; --fg:#14262b; --muted:#56696e; --tile:#ffffff; --line:#c5d3d0; --pick:#14262b; --pickfg:#ffffff;
-  --g0:#f4a58a; --g1:#8fd0c2; --g2:#a9b8f0; --g3:#dfa6d3; --gfg:#14262b;
+  /* Palette: Juniper #6d9891, Napa #afac9b, Cameo #e0c1a5, Geraldine #f69f83, Russett #76575d */
+  --bg:#e0c1a5; --fg:#33232a; --muted:#59424a; --tile:#fcf4ed; --line:#76575d; --pick:#76575d; --pickfg:#ffffff;
+  --g0:#f69f83; --g1:#afac9b; --g2:#6d9891; --g3:#76575d; --f0:#231719; --f1:#231719; --f2:#14201e; --f3:#ffffff;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#101b1e; --fg:#e8f1ef; --muted:#9bb0b3; --tile:#1b2b2f; --line:#34494e; --pick:#e8f1ef; --pickfg:#101b1e; color-scheme:dark}}
+  --bg:#76575d; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; --g3:#e0c1a5; --f3:#231719; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#101b1e; --fg:#e8f1ef; --muted:#9bb0b3; --tile:#1b2b2f; --line:#34494e; --pick:#e8f1ef; --pickfg:#101b1e; color-scheme:dark}
+  --bg:#76575d; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; --g3:#e0c1a5; --f3:#231719; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
 *{box-sizing:border-box}
 main{max-width:600px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -28,11 +29,11 @@ h1{font-family:var(--display);font-weight:800;font-size:2.2rem;line-height:1.1;m
 button{font:600 14px var(--body);color:var(--fg);background:transparent;border:1.5px solid var(--line);border-radius:6px;padding:9px 14px;cursor:pointer}
 button[aria-pressed="true"],button.primary{background:var(--pick);color:var(--pickfg);border-color:var(--pick)}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible{outline:3px solid var(--g2);outline-offset:2px}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 .solved,.grid{display:grid;gap:8px}
 .solved{margin-bottom:8px}
 .solved:empty{display:none}
-.band{border-radius:8px;padding:12px;text-align:center;color:var(--gfg);overflow-wrap:anywhere}
+.band{border-radius:8px;padding:12px;text-align:center;overflow-wrap:anywhere}
 .band strong{display:block;font-family:var(--display);font-size:1.1rem}
 .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tile{height:88px;padding:3px 2px;overflow:hidden;background:var(--tile);font-weight:700;text-transform:uppercase;line-height:1.2;min-width:0}
@@ -118,7 +119,7 @@ document.fonts?.ready.then(fit);
 
 function render(){
   $("solved").replaceChildren(...state.solved.map(g => {
-    const d = el("div", "band"); d.style.background = `var(--g${g})`;
+    const d = el("div", "band"); d.style.background = `var(--g${g})`; d.style.color = `var(--f${g})`;
     d.append(el("strong", "", state.groups[g][0]), el("span", "", state.groups[g][1].join(", ")));
     return d;
   }));
