@@ -12,14 +12,14 @@ body{margin:0;min-height:100vh}
 /* Layout: one centred column holding the 4x4 board and controls */
 :root{
   /* Palette: Juniper #6d9891, Napa #afac9b, Cameo #e0c1a5, Geraldine #f69f83, Russett #76575d */
-  --bg:#e0c1a5; --panel:#f8ece1f2; --fg:#33232a; --muted:#59424a; --tile:#fcf4ed; --line:#76575d; --pick:#76575d; --pickfg:#ffffff;
+  --bg:#e0c1a5; --panel:#f3e9d2f2; --fg:#33232a; --muted:#59424a; --tile:#fcf4ed; --line:#76575d; --pick:#76575d; --pickfg:#ffffff;
   --g0:#f4a58a; --g1:#8fd0c2; --g2:#a9b8f0; --g3:#dfa6d3; --f0:#14262b; --f1:#14262b; --f2:#14262b; --f3:#14262b;
   --display:"Bricolage Grotesque",system-ui,sans-serif; --body:Inter,system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#76575d; --panel:#2e2125f2; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; color-scheme:dark}}
+  --bg:#76575d; --panel:#102e2ef2; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#76575d; --panel:#2e2125f2; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; color-scheme:dark}
+  --bg:#76575d; --panel:#102e2ef2; --fg:#fff8f2; --muted:#f3e4d8; --tile:#4f393e; --line:#afac9b; --pick:#e0c1a5; --pickfg:#2b1d20; color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
 *{box-sizing:border-box}
 main{max-width:600px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -54,8 +54,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;marg
 th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;overflow-wrap:anywhere}
 th:first-child,td:first-child{width:2.2em;text-align:left}
 th:nth-child(2),td:nth-child(2){width:38%;text-align:left}
-/* Background blends all five palette colours; the game sits on a panel so text stays readable */
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,#6d9891 0%,#afac9b 25%,#e0c1a5 50%,#f69f83 75%,#76575d 100%)}
+/* Training background blends the five palette colours (teal to cream); the game sits on a panel so text stays readable */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,#145a5a 0%,#2c8c7c 28%,#7cc9a7 52%,#dff5e9 76%,#f3e9d2 100%)}
 main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-radius:16px;padding-block:22px 28px;padding-left:12px;padding-right:12px}
 .points{list-style:disc;padding-left:1.3em;margin:0 0 16px;text-align:left}
 .points li{margin-bottom:6px}
@@ -63,6 +63,11 @@ main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-rad
 .focus button{width:100%;text-align:center}
 .label{margin:0 0 -2px;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #nobank{text-align:center;font-weight:600;margin:24px 0}
+/* Health keeps the original Juniper-to-Russett blend; Training uses the green palette above */
+:root[data-focus="health"] body::before{background:linear-gradient(165deg,#6d9891 0%,#afac9b 25%,#e0c1a5 50%,#f69f83 75%,#76575d 100%)}
+:root[data-focus="health"]{--panel:#f8ece1f2}
+@media (prefers-color-scheme:dark){:root[data-focus="health"]:not([data-theme="light"]){--panel:#2e2125f2}}
+:root[data-focus="health"][data-theme="dark"]{--panel:#2e2125f2}
 </style>
 </head>
 <body>
@@ -346,7 +351,7 @@ setInterval(() => { if (state?.challenge && !state.over) $("timer").textContent 
 
 function setFocus(i){
   if (i === focus) return;
-  focus = i; BANK = FOCUS[i].bank; lastKey = ""; normalState = null;
+  focus = i; BANK = FOCUS[i].bank; document.documentElement.dataset.focus = FOCUS[i].id; lastKey = ""; normalState = null;
   FOCUS.forEach((f, j) => $("f-" + f.id).setAttribute("aria-pressed", j === i));
   loadScores();
   const ok = BANK.length >= 4;
@@ -363,6 +368,7 @@ function setFocus(i){
 }
 FOCUS.forEach((f, j) => { $("f-" + f.id).onclick = () => setFocus(j); });
 
+document.documentElement.dataset.focus = FOCUS[0].id;
 start();
 </script>
 </body>
