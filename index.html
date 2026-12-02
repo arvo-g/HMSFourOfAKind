@@ -59,13 +59,23 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-radius:16px;padding-block:22px 28px;padding-left:12px;padding-right:12px}
 .points{list-style:disc;padding-left:1.3em;margin:0 0 16px;text-align:left}
 .points li{margin-bottom:6px}
+.focus{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.focus button{width:100%;text-align:center}
+.label{margin:0 0 -2px;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#nobank{text-align:center;font-weight:600;margin:24px 0}
 </style>
 </head>
 <body>
 <main>
   <h1>HMS: Four of a Kind</h1>
   <p class="sub">Sort 16 words into 4 groups of 4. You can make 4 mistakes.</p>
-  <div class="row modes" role="group" aria-label="Game mode">
+  <div class="focus" role="group" aria-label="Focus area">
+    <p class="label">Focus area</p>
+    <button id="f-training" aria-pressed="true">Training for Improved Performance</button>
+    <button id="f-health" aria-pressed="false">Health in an Australian and Global Context</button>
+  </div>
+  <p id="nobank" hidden>No topics have been added to this focus area yet.</p>
+  <div class="row modes" id="modes" role="group" aria-label="Game mode">
     <button id="m-normal" aria-pressed="true">Normal</button>
     <button id="m-challenge" aria-pressed="false">Challenge</button>
   </div>
@@ -97,6 +107,7 @@ main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-rad
   </div>
   <section id="leader" hidden>
     <h2>Leaderboard</h2>
+    <p id="lbfocus"></p>
     <p id="empty">No scores yet. Solve a challenge to get on the board.</p>
     <table id="table"><thead><tr><th>#</th><th>Name</th><th>Points</th><th>Time</th><th>Errors</th></tr></thead><tbody id="rows"></tbody></table>
     <p>Saved on this device only.</p>
@@ -105,8 +116,8 @@ main{width:calc(100% - 28px);margin:14px auto;background:var(--panel);border-rad
 </main>
 
 <script>
-// Word bank: add topics or words here. A topic needs at least four words; four topics are needed.
-const BANK = [
+// Word bank for the Training for Improved Performance focus area. A topic needs at least four words.
+const TRAINING = [
   ["Anaerobic Training",["Anaerobic Interval","HIIT","SIT","Plyometric","Resistance"]],
   ["Strength Training",["Free","Fixed","Body Weight","Elastics"]],
   ["Skill & Tactical Development",["Drills","Skills","Modified Games","Games for Specific Outcomes"]],
@@ -125,6 +136,19 @@ const BANK = [
   ["Environmental Considerations",["Weather","Playing Surface","Altitude","Climate"]],
   ["Group Strengths & Weaknesses",["Skill Level","Physical Attributes","Tactical Awareness","Experience"]]
 ];
+// Focus areas: add topics to a bank in the same format. A bank needs at least four topics to be playable.
+const FOCUS = [
+  {id:"training", name:"Training for Improved Performance", bank:TRAINING},
+  {id:"health", name:"Health in an Australian and Global Context", bank:[
+    ["Determinants of Health",["Broad Features of Society","Socio\u00adeconomic","Environ\u00admental","Health Behaviours","Bio\u00admedical"]],
+    ["Epidemiology",["Mortality","Morbidity","Life Expectancy","Prevalence","Incidence"]],
+    ["Chronic Diseases",["Cardio\u00advascular Disease","Cancer","Diabetes","Dementia"]],
+    ["Groups Experiencing Inequalities",["First Nations","Rural & Remote","Low SES","People with Disability","Older People"]],
+    ["OECD Countries",["Australia","Austria","Belgium","Canada","Chile","Colombia","Costa Rica","Czech Republic","Denmark","Estonia","Finland","France","Germany","New Zealand","Norway","Portugal","Poland","Slovak Republic","Slovenia","Spain","Sweden","Switzer\u00adland","Türkiye","United Kingdom","United States","Greece","Hungary","Iceland","Ireland","Israel","Italy","Japan","Republic of Korea","Latvia","Lithuania","Luxem\u00adbourg","Mexico","Nether\u00adlands"]],
+    ["Non-Government Organisations",["Lifeline","Cancer Council","St. Vincent's de Paul","Mission Australia","Beyond Blue","Heart Foun\u00addation"]]
+  ]}
+];
+let BANK = FOCUS[0].bank;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
@@ -235,13 +259,20 @@ $("again").onclick = () => state.challenge ? showStart() : start();
 
 // Normal and Challenge modes
 const SCORES = "hms-four-of-a-kind-scores";
-let mode = "normal", normalState, scores = [], player = "", wipeArmed = false;
-try { const s = JSON.parse(localStorage.getItem(SCORES)); if (Array.isArray(s)) scores = s; } catch (e) {}
+let focus = 0, mode = "normal", normalState, scores = [], player = "", wipeArmed = false;
+// The first focus area keeps the original storage key, so earlier scores stay on the board.
+const scoreKey = () => SCORES + (focus ? "-" + FOCUS[focus].id : "");
+function loadScores(){
+  scores = [];
+  try { const s = JSON.parse(localStorage.getItem(scoreKey())); if (Array.isArray(s)) scores = s; } catch (e) {}
+}
+loadScores();
 const clock = secs => Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
 const elapsed = () => Math.floor((Date.now() - state.t0) / 1000);
-function saveScores(){ try { localStorage.setItem(SCORES, JSON.stringify(scores)); } catch (e) {} }
+function saveScores(){ try { localStorage.setItem(scoreKey(), JSON.stringify(scores)); } catch (e) {} }
 
 function showScores(){
+  $("lbfocus").textContent = FOCUS[focus].name;
   $("rows").replaceChildren(...scores.map((s, i) => {
     const tr = el("tr");
     [i + 1, s.name, s.points, clock(s.secs), s.mistakes].forEach(v => tr.append(el("td", "", String(v))));
@@ -279,9 +310,10 @@ function setMode(next){
   $("m-challenge").setAttribute("aria-pressed", mode === "challenge");
   $("leader").hidden = mode !== "challenge";
   if (mode === "challenge"){ showScores(); showStart(); return; }
-  state = normalState.state;
   $("startform").hidden = $("timer").hidden = true;
   $("board").hidden = false;
+  if (!normalState){ start(); return; }
+  state = normalState.state;
   $("msg").textContent = normalState.msg;
   render();
 }
@@ -308,6 +340,25 @@ $("wipe").onclick = () => {
   scores = []; saveScores(); showScores();
 };
 setInterval(() => { if (state?.challenge && !state.over) $("timer").textContent = clock(elapsed()); }, 250);
+
+function setFocus(i){
+  if (i === focus) return;
+  focus = i; BANK = FOCUS[i].bank; lastKey = ""; normalState = null;
+  FOCUS.forEach((f, j) => $("f-" + f.id).setAttribute("aria-pressed", j === i));
+  loadScores();
+  const ok = BANK.length >= 4;
+  $("nobank").hidden = ok;
+  $("nobank").textContent = BANK.length
+    ? `Not playable yet: this focus area has ${BANK.length} of the 4 topics it needs.`
+    : "No topics have been added to this focus area yet.";
+  $("modes").hidden = !ok;
+  $("leader").hidden = !ok || mode !== "challenge";
+  $("startform").hidden = $("timer").hidden = true;
+  if (!ok){ state = null; $("board").hidden = true; return; }
+  $("board").hidden = false;
+  if (mode === "challenge"){ showScores(); showStart(); } else start();
+}
+FOCUS.forEach((f, j) => { $("f-" + f.id).onclick = () => setFocus(j); });
 
 start();
 </script>
